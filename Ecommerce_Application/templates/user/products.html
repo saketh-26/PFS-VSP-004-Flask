@@ -10,30 +10,41 @@
         {% if catalog_unavailable %}
             <p role="alert">Products are temporarily unavailable.</p>
         {% else %}
-            <form method="get" action="{{ url_for('products') }}" class="row g-2 mb-4">
-                <div class="col-sm-5 col-lg-3">
-                    <label for="category" class="form-label">Category</label>
+        <form method="get" action="{{ url_for('products') }}"
+            class="row g-2 mb-4 align-items-end">
 
-                    <select id="category" name="category" class="form-select">
-                        <option value="">All categories</option>
-                        {% for row in categories %}
-                            <option value="{{ row.category }}"
-                                {% if row.category == selected_category %}selected{% endif %}>
-                                {{ row.category }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
+            <div class="col-md-5">
+                <label for="q" class="form-label">Search products</label>
+                <input id="q" name="q" type="search"
+                    class="form-control"
+                    value="{{ search }}"
+                    placeholder="Enter a product name">
+            </div>
 
-                <div class="col-auto align-self-end">
-                    <button type="submit" class="btn btn-dark">Filter</button>
-                    {% if selected_category %}
-                        <a href="{{ url_for('products') }}" class="btn btn-outline-dark">
-                            Clear
-                        </a>
+            <div class="col-md-3">
+                <label for="category" class="form-label">Category</label>
+                <select id="category" name="category" class="form-select">
+                    <option value="">All categories</option>
+
+                    {% for row in categories %}
+                        <option value="{{ row.category }}"
+                            {% if row.category == selected_category %}selected{% endif %}>
+                            {{ row.category }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-auto">
+                <button type="submit" class="btn btn-dark">Search</button>
+
+                {% if search or selected_category %}
+                    <a href="{{ url_for('products') }}" class="btn btn-outline-dark">
+                        Clear
+                    </a>
                     {% endif %}
-                </div>
-            </form>
+            </div>
+        </form>
 
             <div class="row g-4">
                 {% for product in products %}
