@@ -17,14 +17,13 @@ from flask import (
 from mysql.connector import Error,errorcode
 from database import AuthQueries,createTables
 from utils import send_verification_email,generate_otp,otp_hash
-from database.utilsDB import get_active_products,get_product_by_id
+from database.utilsDB import get_active_products,get_product_by_id,get_product_categories
 
 load_dotenv(Path(__file__).with_name(".env"))
 app = Flask(__name__) 
 app.secret_key = os.getenv("OTP_SECRET")
 if not app.secret_key:
-    raise RuntimeError("Set SECRET_KEY in .env before " \
-    "starting the app.")
+    raise RuntimeError("Set SECRET_KEY in .env before starting the app.")
 #"Lax" -->This config will restricts whenthe browser sends
 #your session cookie on cross-site requests
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -180,16 +179,26 @@ def login():
     return redirect(url_for("products"))
 @app.route("/products")
 def products():
+    selected_category = request.args.get("category", "").strip()
     try:
-        products=get_active_products()
+        catalog = get_active_products(category=selected_category)
+        categories = get_product_categories()
     except Error:
-        app.logger.exception("Could not load products")
+        app.logger.exception("Could not load the catalog")
         return render_template(
             "user/products.html",
-            products=[],catalog_unavailable=True
-        ),503
-    return render_template("user/products.html",
-                           products=products)
+            products=[],
+            categories=[],
+            selected_category=selected_category,
+            catalog_unavailable=True,
+        ), 503
+
+    return render_template(
+        "user/products.html",
+        products=catalog,
+        categories=categories,
+        selected_category=selected_category
+    )
 @app.route("/products/<int:product_id>")
 def product_details(product_id):
     try:
