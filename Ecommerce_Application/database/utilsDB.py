@@ -112,13 +112,14 @@ def get_active_products(category="",search=""):
         query += " AND TRIM(CATEGORY) = %s"
         params.append(category)
     if search:
-        query+= "AND LOCATE(LOWER(%s), LOWER(PRODUCTNAME)) >0"
+        query += " AND LOCATE(LOWER(%s), LOWER(PRODUCTNAME)) >0"
         params.append(search)
     query += " ORDER BY PRODUCTID DESC"
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
             cursor.execute(query, tuple(params))
             return cursor.fetchall()
+
 #View a product
 def get_product_by_id(product_id):
     with DatabaseConnection() as connection:
