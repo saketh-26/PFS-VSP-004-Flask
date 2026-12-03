@@ -95,7 +95,7 @@ class AuthQueries:
             return verified
 
 #Define Active products
-def get_active_products(category=""):
+def get_active_products(category="",search=""):
     query = """
         SELECT PRODUCTID AS id,
                PRODUCTNAME AS name,
@@ -106,15 +106,18 @@ def get_active_products(category=""):
         FROM PRODUCTS
         WHERE IS_ACTIVE = TRUE
     """
-    params = ()
+    params = []
     #to add up the categories
     if category:
         query += " AND TRIM(CATEGORY) = %s"
-        params=(category,)
+        params.append(category)
+    if search:
+        query+= "AND LOCATE(LOWER(%s), LOWER(PRODUCTNAME)) >0"
+        params.append(search)
     query += " ORDER BY PRODUCTID DESC"
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
-            cursor.execute(query, params)
+            cursor.execute(query, tuple(params))
             return cursor.fetchall()
 #View a product
 def get_product_by_id(product_id):
@@ -133,7 +136,6 @@ def get_product_by_id(product_id):
                 LIMIT 1""",(product_id,),
             )
             return cursor.fetchone()
-
 def get_product_categories():
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
