@@ -182,9 +182,9 @@ def products():
     selected_category = request.args.get("category", "").strip()
     search=request.args.get("q","").strip()
     try:
-        catalog = get_active_products(category=selected_category)
+        catalog = get_active_products(
+            category=selected_category,search=search)
         categories = get_product_categories()
-        search=search
     except Error:
         app.logger.exception("Could not load the catalog")
         return render_template(
