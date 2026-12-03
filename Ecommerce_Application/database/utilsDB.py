@@ -110,7 +110,7 @@ def get_active_products(category=""):
     #to add up the categories
     if category:
         query += " AND TRIM(CATEGORY) = %s"
-        params = (category,)
+        params=(category,)
     query += " ORDER BY PRODUCTID DESC"
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
@@ -143,7 +143,7 @@ def get_product_categories():
                 """SELECT DISTINCT TRIM(CATEGORY) AS category
                 FROM PRODUCTS
                 WHERE IS_ACTIVE = TRUE
-                AND TRIM(CATEGORY) <>
+                AND TRIM(CATEGORY) <> ''
                 ORDER BY category"""
             )
             return cursor.fetchall()
