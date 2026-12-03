@@ -180,9 +180,11 @@ def login():
 @app.route("/products")
 def products():
     selected_category = request.args.get("category", "").strip()
+    search=request.args.get("q","").strip()
     try:
         catalog = get_active_products(category=selected_category)
         categories = get_product_categories()
+        search=search
     except Error:
         app.logger.exception("Could not load the catalog")
         return render_template(
@@ -190,6 +192,7 @@ def products():
             products=[],
             categories=[],
             selected_category=selected_category,
+            search=search,
             catalog_unavailable=True,
         ), 503
 
@@ -197,7 +200,8 @@ def products():
         "user/products.html",
         products=catalog,
         categories=categories,
-        selected_category=selected_category
+        selected_category=selected_category,
+        search=search,
     )
 @app.route("/products/<int:product_id>")
 def product_details(product_id):
