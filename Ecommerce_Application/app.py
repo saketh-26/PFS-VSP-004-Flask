@@ -18,6 +18,9 @@ from mysql.connector import Error,errorcode
 from database import AuthQueries,createTables
 from utils import send_verification_email,generate_otp,otp_hash
 from database.utilsDB import get_active_products,get_product_by_id,get_product_categories
+import secrets
+from decimal import Decimal
+
 
 load_dotenv(Path(__file__).with_name(".env"))
 app = Flask(__name__) 
@@ -215,6 +218,49 @@ def product_details(product_id):
         abort(404)
     return render_template("user/product_details.html",
                            product=product)
+import secrets
+#Add to Cart,View Cart..
+@app.route("/cart/add/<int:product_id>",
+           methods=['GET','POST'])
+def add_to_cart(product_id):
+    if not session.get("id"):
+        flash("Login to add products to your cart.","info")
+        return redirect(url_for('login'))
+    expected_token = session.get("cart_token")
+    submitted_token = request.form.get("cart_token","")
+    if not expected_token or not secrets.compare_digest(
+        expected_token.encode("utf-8"),
+        submitted_token.encode('utf-8'),):
+        abort(400)
+    try:
+        product = get_product_by_id(product_id)
+    except Error:
+        app.logger.exception("Could not load the products %s for the cart",product_id)
+        flash("Could not add the product.Please try again","danger")
+        return redirect(url_for("product_details"),product_id=product_id)
+    if product is None:
+        abort(404)
+    if product["price"] is None:
+        flash("This product doesnot have a price yet","warning")
+        return redirect(url_for("product_details",product_id=product_id))
+    cart = session.get("cart",{})
+    product_key = str(product_id)
+    quantity = cart.get(product_key,0)+1
+    if quantity > product["quantity"]:
+        flash("There is not enough stock to add another unit","warning")
+        return redirect(url_for("product_details",product_id=product_id))
+    cart[product_key] = quantity
+    session["cart"] = cart #Reassign the cart value telling Flask to storeinsession
+    flash(f'{product["name"]} added to cart.',"success")
+    return redirect(url_for("view_cart"))
+
+
+
+
+
+
+
+
 
 
 @app.route("/logout")
