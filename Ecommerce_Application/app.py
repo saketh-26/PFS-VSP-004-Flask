@@ -283,6 +283,12 @@ def view_cart():
                 "subtotal":subtotal,
                 "available":True
             })
+    except Error:
+        app.logger.exception("Could not load the cart")
+        return "Your Cart is temporarily unavailable",503
+    return render_template("user/cart.html",items=items,total=total) 
+
+    
 
 
 
