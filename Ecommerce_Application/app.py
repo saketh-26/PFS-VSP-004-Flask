@@ -275,6 +275,29 @@ def add_to_cart(product_id):
     flash(f'{product["name"]} added to your cart.', "success")
     return redirect(url_for("view_cart"))
 
+@app.route('/cart/update/<int:product_id>')
+def update_cart(product_id):
+    if not session.get("id"):
+        flash("Log in to add products to your cart.", "info")
+        return redirect(url_for("login"))
+    expected_token = session.get("cart_token")
+    submitted_token = request.form.get("cart_token", "")
+    if not expected_token or not secrets.compare_digest(
+        expected_token.encode('utf-8'),
+        submitted_token.encode('utf-8'),):
+        abort(400)
+    action = request.form.get("action")
+    if action not in ("increase","decrease","remove"):
+        abort(400)
+    cart = session.get("cart",{})
+    product_key = str(product_id)
+    quantity = cart.get(product_key,0)
+    if quantity == 0:
+        flash("This product is not longer in your cart..","info")
+        return redirect(url_for("view_cart"))
+
+
+
 @app.get("/cart")
 def view_cart():
     if not session.get("id"):
