@@ -216,89 +216,108 @@ def product_details(product_id):
         return "This Product is temporarily unavailable.",503
     if product is None:
         abort(404)
-    return render_template("user/product_details.html",
-                           product=product)
+    if session.get("id") and "cart_token" not in session:
+        session["cart_token"] = secrets.token_urlsafe(32)
+
+    cart = session.get("cart", {})
+    cart_quantity = cart.get(str(product_id), 0)
+    remaining_to_add = max(0, product["quantity"] - 
+                           cart_quantity)
+    return render_template(
+        "user/product_details.html",
+        product=product,
+        cart_token=session.get("cart_token"),
+        cart_quantity=cart_quantity,
+        remaining_to_add=remaining_to_add,
+    )
 import secrets
 #Add to Cart,View Cart..
-@app.route("/cart/add/<int:product_id>",
-           methods=['GET','POST'])
+@app.post("/cart/add/<int:product_id>")
 def add_to_cart(product_id):
     if not session.get("id"):
-        flash("Login to add products to your cart.","info")
-        return redirect(url_for('login'))
+        flash("Log in to add products to your cart.", "info")
+        return redirect(url_for("login"))
+
     expected_token = session.get("cart_token")
-    submitted_token = request.form.get("cart_token","")
+    submitted_token = request.form.get("cart_token", "")
+
     if not expected_token or not secrets.compare_digest(
         expected_token.encode("utf-8"),
-        submitted_token.encode('utf-8'),):
+        submitted_token.encode("utf-8"),
+    ):
         abort(400)
+
     try:
         product = get_product_by_id(product_id)
     except Error:
-        app.logger.exception("Could not load the products %s for the cart",product_id)
-        flash("Could not add the product.Please try again","danger")
-        return redirect(url_for("product_details"),product_id=product_id)
+        app.logger.exception("Could not load product %s for the cart", product_id)
+        flash("Could not add the product. Please try again.", "danger")
+        return redirect(url_for("product_details", product_id=product_id))
+
     if product is None:
         abort(404)
+
     if product["price"] is None:
-        flash("This product doesnot have a price yet","warning")
-        return redirect(url_for("product_details",product_id=product_id))
-    cart = session.get("cart",{})
+        flash("This product does not have a price yet.", "warning")
+        return redirect(url_for("product_details", product_id=product_id))
+
+    cart = session.get("cart", {})
     product_key = str(product_id)
-    quantity = cart.get(product_key,0)+1
+    quantity = cart.get(product_key, 0) + 1
+
     if quantity > product["quantity"]:
-        flash("There is not enough stock to add another unit","warning")
-        return redirect(url_for("product_details",product_id=product_id))
+        flash("There is not enough stock to add another unit.", "warning")
+        return redirect(url_for("product_details", product_id=product_id))
+
     cart[product_key] = quantity
-    session["cart"] = cart #Reassign the cart value telling Flask to storeinsession
-    flash(f'{product["name"]} added to cart.',"success")
+    session["cart"] = cart
+
+    flash(f'{product["name"]} added to your cart.', "success")
     return redirect(url_for("view_cart"))
-from decimal import Decimal
-@app.route("/cart")
+
+@app.get("/cart")
 def view_cart():
     if not session.get("id"):
-        flash("Login to view your cart","info")
+        flash("Log in to view your cart.", "info")
         return redirect(url_for("login"))
-    cart = session.get("cart",{})
+
+    cart = session.get("cart", {})
     items = []
     total = Decimal("0.00")
+
     try:
-        for product_key,quantity in cart.items():
+        for product_key, quantity in cart.items():
             product = get_product_by_id(int(product_key))
-            if (product is None or product["price"] is None or
-                quantity>product["quantity"]):
+
+            if (
+                product is None
+                or product["price"] is None
+                or quantity > product["quantity"]
+            ):
                 items.append({
-                    "name":product["name"] if product else "Unavilable product",
-                    "quantity":quantity,
-                    "available":False,
+                    "name": product["name"] if product else "Unavailable product",
+                    "quantity": quantity,
+                    "available": False,
                 })
                 continue
+
             price = Decimal(str(product["price"])).quantize(Decimal("0.01"))
-            subtotal = price*quantity
+            subtotal = price * quantity
             total += subtotal
+
             items.append({
-                "name":product['name'],
-                "quantity":quantity,
-                "price":price,
-                "subtotal":subtotal,
-                "available":True
+                "name": product["name"],
+                "quantity": quantity,
+                "price": price,
+                "subtotal": subtotal,
+                "available": True,
             })
+
     except Error:
         app.logger.exception("Could not load the cart")
-        return "Your Cart is temporarily unavailable",503
-    return render_template("user/cart.html",items=items,total=total) 
+        return "Your cart is temporarily unavailable.", 503
 
-    
-
-
-
-
-
-
-
-
-
-
+    return render_template("user/cart.html", items=items, total=total)
 @app.route("/logout")
 def logout():
     session.clear()
