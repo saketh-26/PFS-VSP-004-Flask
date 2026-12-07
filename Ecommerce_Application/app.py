@@ -311,7 +311,14 @@ def update_cart(product_id):
         if new_quantity > product['quantity']:
             flash("There is not enough Stock","warning")
             return redirect(url_for("view_cart"))
-               
+        cart[product_key] = new_quantity
+    elif action == "decrease" and quantity > 1:
+        cart[product_key] = quantity-1
+    else:
+        cart.pop(product_key)
+        flash("Item is removed from the cart","info")
+    session['cart']=cart
+    return redirect(url_for("view_cart"))
 @app.get("/cart")
 def view_cart():
     if not session.get("id"):
