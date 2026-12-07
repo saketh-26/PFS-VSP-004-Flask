@@ -324,44 +324,42 @@ def view_cart():
     if not session.get("id"):
         flash("Log in to view your cart.", "info")
         return redirect(url_for("login"))
-
+    if "cart_token" not in session:
+        session["cart_token"] = secrets.token_urlsafe(32)
     cart = session.get("cart", {})
     items = []
     total = Decimal("0.00")
-
     try:
         for product_key, quantity in cart.items():
+            product_id = int(product_key)
             product = get_product_by_id(int(product_key))
-
+            item = {
+                "id":product_id,
+                "name":product["name"] if product else "Unavailable",
+                "quantity":quantity,
+                "available":False,
+                "can_increase":False
+            }
             if (
-                product is None
-                or product["price"] is None
-                or quantity > product["quantity"]
+                product is not None
+                and product["price"] is not None
+                and quantity <= product["quantity"]
             ):
-                items.append({
-                    "name": product["name"] if product else "Unavailable product",
-                    "quantity": quantity,
-                    "available": False,
-                })
-                continue
-
-            price = Decimal(str(product["price"])).quantize(Decimal("0.01"))
-            subtotal = price * quantity
-            total += subtotal
-
-            items.append({
-                "name": product["name"],
-                "quantity": quantity,
-                "price": price,
-                "subtotal": subtotal,
-                "available": True,
-            })
-
+                price = Decimal(str(product["price"])).quantize(Decimal("0.01"))
+                subtotal = price * quantity
+                total += subtotal
+                item.update(available=True,
+                            can_increase = quantity<product["quantity"],
+                            price=price,
+                            subtotal = subtotal,)
+                items.append(item)
     except Error:
         app.logger.exception("Could not load the cart")
         return "Your cart is temporarily unavailable.", 503
-
-    return render_template("user/cart.html", items=items, total=total)
+    return render_template("user/cart.html",
+                           cart_token=session["cart_token"],
+                            items=items, 
+                            total=total)
 @app.route("/logout")
 def logout():
     session.clear()
