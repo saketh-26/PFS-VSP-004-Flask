@@ -295,9 +295,23 @@ def update_cart(product_id):
     if quantity == 0:
         flash("This product is not longer in your cart..","info")
         return redirect(url_for("view_cart"))
-
-
-
+    if action == "increase":
+        try:
+            product = get_product_by_id(product_id)
+        except Error:
+            app.logger.exception("Could not check stock for product"
+            "%s",product_id)
+            flash("Couldnot update the quantity.Please try again",
+                  "danger")
+            return redirect(url_for("view_cart"))
+        if product is None or product["price"] is None:
+            flash("This product is Currently unavailable","warning")
+            return redirect(url_for("view_cart"))
+        new_quantity = quantity+1
+        if new_quantity > product['quantity']:
+            flash("There is not enough Stock","warning")
+            return redirect(url_for("view_cart"))
+               
 @app.get("/cart")
 def view_cart():
     if not session.get("id"):
