@@ -2,6 +2,11 @@ from database.connection import DatabaseConnection
 from hmac import compare_digest 
 #hmac module is to generate and verify keyed-hash
 #message authentication codes..
+#after adding checkoutkey column in orders table
+#ALTER TABLE ORDERS
+#ADD COLUMN CHECKOUT_KEY CHAR(64) NULL UNIQUE;
+from decimal import Decimal
+from mysql.connector import IntegrityError, errorcode
 
 class AuthQueries:
     @staticmethod
@@ -150,3 +155,24 @@ def get_product_categories():
                 ORDER BY category"""
             )
             return cursor.fetchall()
+        
+#Create functions for proceeding orders
+def create_pending_order(user_id,cart,checkout_key):
+    """Pending Orders"""
+    with DatabaseConnection() as connection:
+        connection.start_transaction()
+        try:
+            with connection.cursor(dictionary=True,
+                                   buffered=True)as cursor:
+                try:
+                    cursor.execute(
+                        """INSERT INTO ORDERS
+                        (USERID,STATUS,CHECKOUT_KEY)
+                        VALUES (%s,'PENDING',%s)""",
+                        (user_id,checkout_key),)
+                except IntegrityError as error:
+                    if error.errno != errorcode.ER_DUP_ENTRY:
+                        raise
+                    connection.rollback()
+                    
+                    
