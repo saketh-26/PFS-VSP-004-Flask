@@ -174,5 +174,38 @@ def create_pending_order(user_id,cart,checkout_key):
                     if error.errno != errorcode.ER_DUP_ENTRY:
                         raise
                     connection.rollback()
+                    cursor.execute(
+                        """SELECT ORDERID FROM ORDERS
+                        WHERE CHECKOUT_KEY = %s AND USERID = %s
+                        """,
+                        (checkout_key,user_id,)
+                    )
+                    existing_order = cursor.fetchone()
+                    if existing_order is None:
+                        raise
+                    return existing_order["ORDER_ID"]
+                order_id = cursor.lastrowid
+                for product_key,quantity in cart.items():
+                    product_id = int(product_key)
+                    cursor.execute(
+                        """SELECT PRODUCTNAME,SALEPRICE,
+                        QUANTITY FROM PRODUCTS WHERE
+                        PRODUCTID = %s AND IS_ACTIVE = TRUE
+                        """,(product_id,)
+                    )
+                    product = cursor.fetchone()
+                    if product is None or product['SALEPRICE'] is None:
+                        raise ValueError("A product in your cart is unavailable")
+                    if not 1 <= quantity <= (product["QUANTITY"] or 0):
+                        raise ValueError(
+                            f"Check the available stock for \
+                            {product["PRODUCTNAME"]}"
+                        )
+                    price = Decimal(str(product["SALEPRICE"])).quantize(
+                        Decimal("0.01")
+                    )
                     
+
+
+
                     
