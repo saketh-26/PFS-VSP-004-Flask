@@ -204,7 +204,22 @@ def create_pending_order(user_id,cart,checkout_key):
                     price = Decimal(str(product["SALEPRICE"])).quantize(
                         Decimal("0.01")
                     )
-                    
+                    if price <=0:
+                        raise ValueError(
+                            f"Check the price for {product['PRODUCTNAME']}"
+                        )
+                    cursor.execute(
+                        """INSERT INTO ORDER_DETAILS
+                        (ORDER_ID,PRODUCTID,QUANTITY,PRICE)
+                        VALUES(%s,%s,%s,%s)
+                        """,(order_id,product_id,quantity,price),
+                    )
+                connection.commit()
+                return order_id
+        except Exception:
+            connection.rollback()
+            raise
+        
 
 
 
