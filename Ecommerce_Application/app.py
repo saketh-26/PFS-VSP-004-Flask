@@ -21,7 +21,7 @@ from database.utilsDB import get_active_products,get_product_by_id,get_product_c
 import secrets
 from decimal import Decimal
 from hashlib import sha256 #operates on raw bytes rather than text
-from payment import checkout
+from payment import checkout #Razorpay integration
 load_dotenv(Path(__file__).with_name(".env"))
 app = Flask(__name__) 
 app.register_blueprint(checkout)

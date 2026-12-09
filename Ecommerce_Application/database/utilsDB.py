@@ -183,7 +183,7 @@ def create_pending_order(user_id,cart,checkout_key):
                     existing_order = cursor.fetchone()
                     if existing_order is None:
                         raise
-                    return existing_order["ORDER_ID"]
+                    return existing_order["ORDERID"]
                 order_id = cursor.lastrowid
                 for product_key,quantity in cart.items():
                     product_id = int(product_key)
@@ -198,8 +198,7 @@ def create_pending_order(user_id,cart,checkout_key):
                         raise ValueError("A product in your cart is unavailable")
                     if not 1 <= quantity <= (product["QUANTITY"] or 0):
                         raise ValueError(
-                            f"Check the available stock for \
-                            {product["PRODUCTNAME"]}"
+                            f"Check the available stock for {product['PRODUCTNAME']}"
                         )
                     price = Decimal(str(product["SALEPRICE"])).quantize(
                         Decimal("0.01")
@@ -210,7 +209,7 @@ def create_pending_order(user_id,cart,checkout_key):
                         )
                     cursor.execute(
                         """INSERT INTO ORDER_DETAILS
-                        (ORDER_ID,PRODUCTID,QUANTITY,PRICE)
+                        (ORDERID,PRODUCTID,QUANTITY,PRICE)
                         VALUES(%s,%s,%s,%s)
                         """,(order_id,product_id,quantity,price),
                     )
