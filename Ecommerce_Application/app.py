@@ -21,9 +21,10 @@ from database.utilsDB import get_active_products,get_product_by_id,get_product_c
 import secrets
 from decimal import Decimal
 from hashlib import sha256 #operates on raw bytes rather than text
-
+from payment import checkout
 load_dotenv(Path(__file__).with_name(".env"))
 app = Flask(__name__) 
+app.register_blueprint(checkout)
 app.secret_key = os.getenv("OTP_SECRET")
 if not app.secret_key:
     raise RuntimeError("Set SECRET_KEY in .env before starting the app.")
@@ -396,13 +397,22 @@ def place_order():
     session.pop("cart_token",None)
     return redirect(url_for("order_confirmation",
                             order_id=order_id))
-    
-
-
-
-
-
-
+#Route for orders with id 
+@app.route('/orders/<int:order_id>/confirmation')
+def order_confirmation(order_id):
+    user_id = session.get("id")
+    if not user_id:
+        return redirect(url_for('login'))
+    try:
+        order = get_customer_order(order_id,user_id)
+    except Error:
+        app.logger.exception("Could not load order %s",
+                             order_id)
+        abort(503)
+    if order is None:
+        abort(404)
+    return render_template("user/order_confirmation.html",
+                           order=order)
 
 
 @app.route("/logout")
