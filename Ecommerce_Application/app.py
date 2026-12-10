@@ -411,9 +411,12 @@ def order_confirmation(order_id):
         abort(503)
     if order is None:
         abort(404)
+    if "payment_token" not in session:
+        session["payment_token"] = secrets.token_urlsafe(32)
     return render_template("user/order_confirmation.html",
-                           order=order)
-
+                           order=order,
+                           payment_token = 
+                           session["payment_token"])
 
 @app.route("/logout")
 def logout():
