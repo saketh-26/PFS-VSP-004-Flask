@@ -65,15 +65,15 @@ def save_captured_payment(cursor,order_id,order,payment):
     if (
         payment.get('status') != "captured" or
         payment.get("order_id") != order["RAZORPAY_ORDER_ID"]
-        or payment.get("amount") != 
-        order["PAYMENT_AMOUNT_PAISE"]
+        or payment.get("amount") != order["PAYMENT_AMOUNT_PAISE"]
         or payment.get("currency") != "INR"
     ):
         abort(409,"Payment Capture could not be confirmed")
-        cursor.execute(
-            """UPDATE ORDERS SET RAZORPAY_PAYMENT_ID = %s
-            WHERE ORDERID = %s
-            """,(payment["id"],order_id),)
+    cursor.execute(
+        """
+        UPDATE ORDERS SET RAZORPAY_PAYMENT_ID = %s,
+        STATUS='PLACED' WHERE ORDERID = %s
+        """,(payment["id"],order_id),)
 @checkout.post("/orders/<int:order_id>/payment/start")
 def start_payment(order_id):
     user_id = checkout_user()
@@ -111,7 +111,7 @@ def start_payment(order_id):
                     FROM ORDER_DETAILS WHERE ORDERID= %s
                     """,(order_id,)
                 )
-                total = cursor.fetchone["total"]
+                total = cursor.fetchone()["total"]
                 if total is None or total <= 0:
                     abort(409,description="This order has invalid total")
                 amount = int(total*100)
@@ -195,4 +195,6 @@ def verify_payment(order_id):
 
         connection.commit()
 
-    return {"paid": True}           
+    return {"paid": True}
+
+           
