@@ -181,6 +181,8 @@ def login():
     session["name"] = user["username"]
     session["email"] = user["email"]
     session["role"] = role
+    if role == "ADMIN":
+        return redirect(url_for("admin.dashboard"))
     return redirect(url_for("products"))
 @app.route("/products")
 def products():
