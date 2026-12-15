@@ -148,11 +148,9 @@ def get_product_categories():
             #Fetches unique alphabetical list of non-empty
             #product categories
             cursor.execute(
-                """SELECT DISTINCT TRIM(CATEGORY) AS category
-                FROM PRODUCTS
-                WHERE IS_ACTIVE = TRUE
-                AND TRIM(CATEGORY) <> ''
-                ORDER BY category"""
+                """SELECT NAME AS category
+                FROM CATEGORIES
+                ORDER BY NAME"""
             )
             return cursor.fetchall()
         
@@ -240,18 +238,18 @@ def get_customer_orders(user_id):
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
             cursor.execute(
-                """SELECT o.ORDERID as ID,o.STATUS as status,
+                """SELECT o.ORDERID as id,o.STATUS as status,
                 o.created_at as created_at,
                 o.razorpay_payment_id as payment_id,
                 COALESCE(o.payment_amount_paise / 100,
                 SUM(d.subtotal)) as total,
                 count(d.orderid) as item_count
                 from orders as o
-                left join order_details as d on d.order_id
-                =o.order_id where o.userid = %s
+                left join order_details as d on d.orderid
+                =o.orderid where o.userid = %s
                 group by o.orderid,o.status,o.created_at,
                 o.razorpay_payment_id,o.payment_amount_paise
-                order by orderid desc""",
+                order by o.orderid desc""",
                 (user_id,),
             )
             return cursor.fetchall()
